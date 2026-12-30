@@ -1,0 +1,56 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function member(code) {
+      return signedIn() && exists(/databases/$(db)/documents/users/$(request.auth.uid))
+        && get(/databases/$(db)/documents/users/$(request.auth.uid)).data.group == code;
+    }
+    // Scores can only be written for the current week (with slack for time zones).
+    function currentWeek(week) {
+      let p = week.split('-');
+      let start = timestamp.date(int(p[0]), int(p[1]), int(p[2]));
+      return request.time > start - duration.value(1, 'd') && request.time < start + duration.value(8, 'd');
+    }
+
+    // Private progress: only the owner.
+    match /users/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['state', 'group', 'updatedAt'])
+        && request.resource.data.state is string && request.resource.data.state.size() < 500000
+        && request.resource.data.updatedAt == request.time
+        && (request.resource.data.group == '' || exists(/databases/$(db)/documents/groups/$(request.resource.data.group)));
+    }
+
+    // Leagues: open one if you know its code. Codes cannot be listed.
+    match /groups/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn() && code.matches('^[A-Z0-9]{8}$')
+        && request.resource.data.keys().hasOnly(['name', 'owner', 'createdAt'])
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60;
+
+      match /weeks/{week}/scores/{uid} {
+        allow read: if member(code);
+        allow create, update: if member(code) && request.auth.uid == uid && currentWeek(week)
+          && request.resource.data.keys().hasOnly(['name', 'xp', 'streak', 'at'])
+          && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 30
+          && request.resource.data.xp is int && request.resource.data.xp >= 0 && request.resource.data.xp <= 20000
+          && request.resource.data.streak is int && request.resource.data.streak >= 0
+          && request.resource.data.at == request.time;
+        allow delete: if signedIn() && request.auth.uid == uid;
+      }
+    }
+
+    // Question reports: write-only from the app. Read them in the Firebase console.
+    match /flags/{id} {
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'key', 'note', 'at'])
+        && request.resource.data.key is string && request.resource.data.key.size() <= 80
+        && request.resource.data.note is string && request.resource.data.note.size() <= 1000
+        && request.resource.data.at == request.time;
+    }
+  }
+}

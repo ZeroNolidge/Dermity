@@ -1,0 +1,153 @@
+# condition  source:id  [crop as fractions left,top,right,bottom]
+# sources: PMC:<pmcid>/<file> are expanded by build_images.py; F/R = figure index during curation; ISIC; SCIN
+eczema S3
+eczema S8
+eczema S1
+contact P15
+contact S98
+psoriasis R21
+psoriasis S52
+prosea P30
+prosea P32 .36,0,1,.7
+urticaria S72
+urticaria P518 0,0,1,.88
+urticaria S77
+rosacea S44 0,.35,1,1
+acne S34 0,.1,1,.85
+acne S32
+stasis S66
+stasis S68
+tinea S12
+tinea S11
+tinea S19
+versicolor P54
+versicolor S29
+zoster S129
+zoster P71 .645,0,1,.9
+zoster S130
+impetigo P76
+impetigo S102
+molluscum P91 0,0,.49,.85
+wart R63
+wart S110
+scabies P101
+scabies P102 0,0,1,.8
+hfmd P113 .485,0,1,1
+lyme P121
+lyme P127
+larva P137
+larva P133
+cellulitis P88
+fde R41 0,.2,1,1
+fde R44
+sjs P139
+sjs P142 .33,0,.93,1
+dress P150 0,0,.49,.94
+necfasc P162
+necfasc P161 0,0,.5,.44
+purpfulm P164 0,0,.44,.5
+eczherp P173
+eczherp P171
+ssss P187
+calciphylaxis P199
+calciphylaxis P196
+vasculitis P208
+vasculitis P204
+vasculitis P207
+kawasaki P532
+agep P545
+agep P536
+enodosum P222
+enodosum P218
+dm P225
+dm P232
+acanthosis P244 0,.12,.5,1
+syphilis P255
+pg P268
+necrobiosis P403
+necrobiosis P410
+xanthoma P497
+dle P237 .39,0,1,1
+areata P292
+hs P529
+hs P525
+em P275 .335,0,.66,1
+em P284
+bp R24 0,.1,1,1
+bp R35
+bp R26
+pv P306 0,0,.5,.5
+pv P317
+dh P322 0,0,.55,.9
+dh P321 0,0,.55,1
+lineariga P325 .57,0,1,1
+lineariga P328
+pct P334 0,0,.51,1
+lp P369
+lp P380
+prp P382 0,.03,.62,1
+prp P384
+ga P391 0,.08,.57,1
+ga P390
+sarcoid P402 0,0,.47,.92
+sarcoid P396
+darier P413 .51,0,1,.86
+darier P416 .51,0,1,.93
+kaposi P358
+kaposi P361 .51,0,1,1
+merkel P367 0,.1,.54,1
+leish P440 .69,.1,1,1
+leish P433
+sporo P459 0,0,.485,.88
+mpox P476
+mpox P477
+tsc P484 .47,0,1,.95
+tsc P478
+nf1 P494 0,0,.49,1
+acralmel R50
+acralmel R48
+acralmel I6381819
+sk I7579556
+sk I6548664
+sk I0056456
+melanoma I2225182
+melanoma I1593714
+melanoma I3321145
+bcc I0001159
+bcc I0024003
+bccp I0022653
+bccp I0021966
+scc I8993296
+scc I3694172
+ak I0028393
+ak I5866934
+cherry I2710214
+cherry I3159919
+df I8302244
+df I0066648
+pyogenic I8197778
+pyogenic I6031825
+bowen I8178956
+bowen I4210097
+ka I6340932
+ka I8880696
+blue I8253140
+blue I8723719
+reed I5997924
+reed I2128019
+angiok I2748068
+angiok I1594200
+cca I4859866
+cca I6020001
+porok I3725108
+porok I5072182
+jxg I7527340
+jxg I5488940
+acralnev I7018101
+acralnev I0373826
+ink I0010450
+ink I0010884
+lm I7144722
+lm I2769882
+congen I7133516
+congen I8199024

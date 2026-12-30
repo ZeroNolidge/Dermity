@@ -7,6 +7,7 @@ import json,sys,os,re,requests
 from PIL import Image,ImageOps
 W=sys.argv[1]; HERE=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 P=json.load(open(W+'/src/figs.json')); R=json.load(open(W+'/r2/src/figs.json')); S={m['n']:m for m in json.load(open(W+'/scin/meta.json'))}
+T=json.load(open(W+'/r3/src/figs.json')); N={m['n']:m for m in json.load(open(W+'/scin/meta3.json'))}
 I={r['isic_id'][5:]:r for _,r in json.load(open(W+'/src/isic.json'))}
 CC={'CC-0':('CC0','https://creativecommons.org/publicdomain/zero/1.0/'),'CC-BY':('CC BY','https://creativecommons.org/licenses/by/4.0/'),'CC-BY-NC':('CC BY-NC','https://creativecommons.org/licenses/by-nc/4.0/')}
 s=requests.Session(); cache={}
@@ -31,8 +32,8 @@ os.makedirs(HERE+'/public/img',exist_ok=True)
 for l in open(HERE+'/scripts/image_manifest.txt'):
     if l.startswith('#') or not l.strip(): continue
     c,i,*crop=l.split(); t,i=i[0],i[1:]; n[c]=n.get(c,0)+1; name=f'{c}-{n[c]}'
-    if t in 'PR':
-        o=(P if t=='P' else R)[int(i)]; root=W if t=='P' else W+'/r2'; a=json.load(open(f"{root}/src/art/{o['pc']}.json")); f=o['f']
+    if t in 'PRT':
+        o={'P':P,'R':R,'T':T}[t][int(i)]; root=W+{'P':'','R':'/r2','T':'/r3'}[t]; a=json.load(open(f"{root}/src/art/{o['pc']}.json")); f=o['f']
         au=[x for x in a['authors'] if x]; who=(au[0] if au else 'Authors')+(' et al.' if len(au)>1 else '')
         j=a['citation'].split('.')[0]; y=(re.search(r'(19|20)\d\d',a['citation']) or [''])[0]
         m=dict(credit=f'{who}, {j} {y}',source=f"https://pmc.ncbi.nlm.nih.gov/articles/{o['pc']}/",license=o['lic'],licenseUrl=lic(o),title=a['title'])
@@ -41,8 +42,9 @@ for l in open(HERE+'/scripts/image_manifest.txt'):
         m=dict(credit=f"{o['attribution']}, ISIC Archive",source='https://api.isic-archive.com/images/ISIC_'+i+'/',license=b,licenseUrl=u,title='ISIC_'+i+(' (histopathology-confirmed)' if o['diagnosis_confirm_type']=='histopathology' else ''))
         if o['image_type']=='dermoscopic': m['dermoscopy']=True
     else:
-        o=S[int(i)]; f=o['f']; m=dict(credit='SCIN dataset, Google LLC',source='https://github.com/google-research-datasets/scin',license='SCIN Data Use License',licenseUrl='https://github.com/google-research-datasets/scin/blob/main/LICENSE',title=f"SCIN case {o['case']}")
+        o=(S if t=='S' else N)[int(i)]; f=o['f']; m=dict(credit='SCIN dataset, Google LLC',source='https://github.com/google-research-datasets/scin',license='SCIN Data Use License',licenseUrl='https://github.com/google-research-datasets/scin/blob/main/LICENSE',title=f"SCIN case {o['case']}")
     im=ImageOps.exif_transpose(Image.open(f)).convert('RGB')
+    if len(crop)>1: m['dermoscopy']=True
     if crop:
         q=[float(v) for v in crop[0].split(',')]; w,h=im.size; im=im.crop((int(q[0]*w),int(q[1]*h),int(q[2]*w),int(q[3]*h))); m['cropped']=True
     im=trim(im)

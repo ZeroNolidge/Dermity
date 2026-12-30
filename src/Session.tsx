@@ -1,6 +1,7 @@
 import confetti from 'canvas-confetti'
 import { useEffect, useRef, useState } from 'react'
 import * as E from './engine'
+import { gradeText } from './describe'
 import Mel from './Mel'
 import type { Store } from './store'
 import { Bar, Icon, plural, sound } from './ui'
@@ -17,7 +18,7 @@ export function Credit({ img }: { img: E.Img }) {
 export default function Session({ run, store, onExit }: { run: Run; store: Store; onExit: () => void }) {
   const [queue, setQueue] = useState(() => run.questions.map(q => ({ q, retry: false })))
   const [at, setAt] = useState(0)
-  const [choice, setChoice] = useState<string | null>(null)
+  const [choice, setChoice] = useState<string[]>([])
   const [checked, setChecked] = useState(false)
   const [tally, setTally] = useState({ right: 0, combo: 0, best: 0, xp: 0 })
   const [done, setDone] = useState<{ xp: number; stars: number; streakUp: boolean } | null>(null)
@@ -25,21 +26,41 @@ export default function Session({ run, store, onExit }: { run: Run; store: Store
   const [flagged, setFlagged] = useState<string | null>(null)
   const seen = useRef(new Set<string>()), startedWithStreak = useRef(E.streak(store.state.days, E.dayKey()).doneToday)
   const zoom = useRef<HTMLDialogElement>(null), top = useRef<HTMLDivElement>(null)
-  const { q, retry } = queue[Math.min(at, queue.length - 1)], ok = choice === q.answer
+  const undo = useRef<{ card?: E.Card; day?: E.Day; combo: number; fresh: boolean } | null>(null), [credited, setCredited] = useState(false)
+  const { q, retry } = queue[Math.min(at, queue.length - 1)], typed = E.typed(q.kind), ok = credited || E.isRight(q, choice), given = choice.some(c => c.trim())
+  const marks = checked && q.kind === 'type-desc' ? gradeText(q.img, choice[0]).marks : []
+  // Keep the name back while it is still to be asked.
+  const reveal = checked && !queue.slice(at + 1).some(x => x.q.cond === q.cond && (x.q.kind === 'dx' || x.q.kind === 'type-dx'))
+  const pick = (o: string) => setChoice(c => q.answers ? (c.includes(o) ? c.filter(x => x !== o) : [...c, o]) : [o])
   const img = E.IMAGES.find(i => i.id === q.img)!, total = run.questions.length
 
   function check() {
-    if (!choice || checked) return
+    if (!given || checked) return
     const combo = ok && !retry ? tally.combo + 1 : ok ? tally.combo : 0
+    undo.current = { card: store.state.cards[q.cond], day: store.state.days[E.dayKey()], combo: tally.combo, fresh: !seen.current.has(q.img) }
     const r = E.answer(store.state, q, ok, { today: E.dayKey(), now: Date.now(), retry, combo, newPicture: !seen.current.has(q.img) })
     seen.current.add(q.img)
     store.update(() => r.state)
     setTally(t => ({ right: t.right + (ok && !retry ? 1 : 0), combo, best: Math.max(t.best, combo), xp: t.xp + r.xp }))
-    if (!ok) setQueue(x => [...x, { q, retry: true }])
+    if (!ok) setQueue(x => [...x, { q: E.easier(q), retry: true }])
     setChecked(true); sound(ok ? 'right' : 'wrong', store.state.sound)
   }
+  /** The grader only matches words, so a resident can overrule it. Puts the miss back and scores it as right. */
+  function credit() {
+    const u = undo.current, today = E.dayKey(); if (!u) return
+    const combo = u.combo + 1, now = Date.now(); let xp = 0
+    store.update(s => {
+      const cards = { ...s.cards }, days = { ...s.days }
+      if (u.card) cards[q.cond] = u.card; else if (!E.describes(q.kind)) delete cards[q.cond]
+      if (u.day) days[today] = u.day; else delete days[today]
+      const r = E.answer({ ...s, cards, days }, q, true, { today, now, combo, newPicture: u.fresh }); xp = r.xp
+      return r.state
+    })
+    setTally(t => ({ right: t.right + 1, combo, best: Math.max(t.best, combo), xp: t.xp + xp }))
+    setQueue(x => x.slice(0, -1)); setCredited(true); sound('right', store.state.sound)
+  }
   function next() {
-    if (at + 1 < queue.length) { setAt(at + 1); setChoice(null); setChecked(false); setFlagged(null); return }
+    if (at + 1 < queue.length) { setAt(at + 1); setChoice([]); setChecked(false); setCredited(false); setFlagged(null); return }
     const st = E.stars(tally.right, total), today = E.dayKey()
     const bonus = run.daily ? (store.state.daily[today] ? 0 : E.XP.daily) : E.XP.finish + (st === 3 ? E.XP.perfect : 0)
     store.update(s => {
@@ -55,7 +76,7 @@ export default function Session({ run, store, onExit }: { run: Run; store: Store
     const key = (e: KeyboardEvent) => {
       if (done || quit || zoom.current?.open || (e.target as HTMLElement).matches('input,textarea,a')) return
       const n = Number(e.key)
-      if (!checked && n >= 1 && n <= q.options.length) setChoice(q.options[n - 1])
+      if (!checked && n >= 1 && n <= q.options.length) pick(q.options[n - 1])
       else if (e.key === 'Enter' && !(e.target as HTMLElement).matches('button')) { e.preventDefault(); if (checked) next(); else check() }
     }
     addEventListener('keydown', key); return () => removeEventListener('keydown', key)
@@ -88,19 +109,22 @@ export default function Session({ run, store, onExit }: { run: Run; store: Store
       <main className="q">
         <figure>
           <button className="photo" onClick={() => zoom.current?.showModal()} aria-label="Enlarge picture">
-            <img src={`./img/${img.id}.webp`} alt={checked || q.kind === 'triage' ? E.COND[q.cond].name : 'Clinical photo for this question'} width={img.w} height={img.h} />
+            <img src={`./img/${img.id}.webp`} alt={reveal || q.kind === 'triage' ? E.COND[q.cond].name : 'Clinical photo for this question'} width={img.w} height={img.h} />
             <span className="zoom"><Icon n="zoom" /></span>
           </button>
           {retry && <figcaption>Second look: you missed this one earlier.</figcaption>}
         </figure>
         <div className="ask">
           <h1 key={at}>{q.prompt}</h1>
-          <div className="options" role="radiogroup" aria-label="Answers">
+          {q.kind === 'type-dx' && <form onSubmit={e => { e.preventDefault(); check() }}><input id="typed" className="typed" aria-label="Your diagnosis" placeholder="Type the diagnosis" autoFocus autoComplete="off" autoCapitalize="off" spellCheck={false} maxLength={80} readOnly={checked} value={choice[0] ?? ''} onChange={e => setChoice([e.target.value])} /><p className="fine">Abbreviations and small typos are fine.</p></form>}
+          {q.kind === 'type-desc' && <textarea id="typed" className="typed" aria-label="Your description" placeholder="Lesion type, surface, shape, color, location" autoFocus rows={3} maxLength={400} readOnly={checked} value={choice[0] ?? ''} onChange={e => setChoice([e.target.value])} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); e.stopPropagation(); check() } }} />}
+          {!typed && <div className={`options ${q.answers ? 'two' : ''}`} role={q.answers ? 'group' : 'radiogroup'} aria-label="Answers">
             {q.options.map((o, i) => {
-              const cls = checked ? (o === q.answer ? 'right' : o === choice ? 'wrong' : 'dim') : o === choice ? 'picked' : ''
-              return <button key={o} role="radio" aria-checked={o === choice} disabled={checked} className={`opt ${cls}`} onClick={() => setChoice(o)}><kbd>{i + 1}</kbd><span>{o}</span></button>
+              const on = choice.includes(o), fits = q.answers ? q.answers.includes(o) : o === q.answer
+              const cls = checked ? (fits ? (q.answers && !on ? 'right missed' : 'right') : on ? 'wrong' : 'dim') : on ? 'picked' : ''
+              return <button key={o} role={q.answers ? 'checkbox' : 'radio'} aria-checked={on} disabled={checked} className={`opt ${cls}`} onClick={() => pick(o)}><kbd>{q.answers && on ? <Icon n="check" s={18} /> : i + 1}</kbd><span>{o}</span>{checked && q.answers && fits && !on && <em>Missed</em>}</button>
             })}
-          </div>
+          </div>}
         </div>
       </main>
       <footer className={`verdict ${checked ? (ok ? 'good' : 'bad') : ''}`} aria-live="polite">
@@ -109,9 +133,12 @@ export default function Session({ run, store, onExit }: { run: Run; store: Store
             <Mel mood={ok ? 'cheer' : 'oops'} size={84} />
             <div className="vtext">
               <h2>{(ok ? YAY : OOF)[(at + q.key.length) % (ok ? YAY : OOF).length]}</h2>
-              {!ok && <p><b>Answer:</b> {q.answer}</p>}
-              <p>{q.why}</p>
-              {q.kind === 'dx' && <p><b>Pearl:</b> {E.COND[q.cond].pearl}</p>}
+              {(!ok || typed) && <p><b>{q.kind === 'type-desc' ? 'One good answer' : 'Answer'}:</b> {q.answer}</p>}
+              {marks.length > 0 && <ul className="marks">{marks.map(m => <li key={m.name} className={m.hit ? 'hit' : ''}><Icon n={m.hit ? 'check' : 'close'} s={18} /><span><b>{m.name}:</b> {m.want}<span className="sr">{m.hit ? ', included' : ', missing'}</span></span></li>)}</ul>}
+              {typed && !ok && <button className="link" onClick={credit}>My answer was right. Count it.</button>}
+              {q.why && <p>{q.why}</p>}
+              {reveal && E.describes(q.kind) && <p><b>Diagnosis:</b> {E.COND[q.cond].name}</p>}
+              {(q.kind === 'dx' || q.kind === 'type-dx') && <p><b>Pearl:</b> {E.COND[q.cond].pearl}</p>}
               <Credit img={img} />
               {store.user && store.cloud && (flagged === 'sent' ? <p className="credit">Thanks. The report was sent.</p> : flagged === null
                 ? <button className="link" onClick={() => setFlagged('')}>Report a problem with this question</button>
@@ -121,7 +148,7 @@ export default function Session({ run, store, onExit }: { run: Run; store: Store
                   </form>)}
             </div>
           </>}
-          {checked ? <button className="btn" onClick={next} autoFocus>Continue</button> : <button className="btn" disabled={!choice} onClick={check}>Check</button>}
+          {checked ? <button className="btn" onClick={next} autoFocus>Continue</button> : <button className="btn" disabled={!given} onClick={check}>Check</button>}
         </div>
       </footer>
       <dialog ref={zoom} className="lightbox" onClick={() => zoom.current?.close()}>

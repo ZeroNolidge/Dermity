@@ -6,8 +6,9 @@ A daily dermatology quiz for residents. Name one skin picture a day, keep your s
 
 ## What is in it
 
-- 80 diagnoses and 151 open-licensed pictures, in nine units (five primary care, four board level)
-- Four question types: name the diagnosis, describe the lesion, urgent or not, next step
+- 92 diagnoses and 192 open-licensed pictures, in nine units (five primary care, four board level)
+- Name the diagnosis, describe the rash, urgent or not, next step
+- Describing starts as multiple choice and tick boxes. Typed answers begin as each diagnosis gets familiar (change this in Me)
 - One shared daily picture, streaks with earned freezes, XP, levels, stars and badges
 - Spaced review: missed diagnoses come back sooner
 - An atlas that fills up as you answer
@@ -45,6 +46,7 @@ Question reports land in the `flags` collection, readable in the Firebase consol
 ## Change the content
 
 - Questions and diagnoses: `src/content.ts`
+- Picture descriptions, and other names accepted for typed diagnoses: `src/describe.ts`. Typed answers are graded on the device by matching words, so they can be misjudged; residents can overrule the grade
 - Pictures: `public/img/`, with credits in `src/images.json`. `scripts/image_manifest.txt` lists where each one came from.
 
 ## Tests

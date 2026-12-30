@@ -26,7 +26,8 @@ export default function Learn({ store, today, st, start }: { store: Store; today
           <h1>{done ? 'Today’s picture is done' : 'What is this?'}</h1>
           <p>{done ? <>It was <b>{E.COND[daily[0].cond].name}</b>. A new one arrives at midnight.</> : 'Today’s picture is the same for everyone on your track.'}</p>
           {!done && <button className="btn gold" onClick={() => start({ title: 'today’s picture', questions: daily, daily: true })}>Name today’s picture</button>}
-          {due.length > 0 && <button className={`btn ${done ? 'gold' : 'line'}`} onClick={() => start({ title: 'your review', questions: E.buildSession(due.slice(0, 10), Math.random, false) })}><Icon n="review" s={20} />Review {plural(Math.min(10, due.length), 'picture')}</button>}
+          {due.length > 0 && <button className={`btn ${done ? 'gold' : 'line'}`} onClick={() => start({ title: 'your review', questions: E.buildSession(due.slice(0, 10), Math.random, false, s) })}><Icon n="review" s={20} />Review {plural(Math.min(10, due.length), 'picture')}</button>}
+          {seen > 0 && <button className="btn line" onClick={() => start({ title: 'describe practice', questions: E.describeSession(s) })}>Practice describing</button>}
           <div className="goal"><span>{Math.min(seen, s.goal)} of {s.goal} today</span><Bar v={seen} max={s.goal} label="Daily goal" /></div>
         </div>
         <div className="melsay"><Mel mood={done ? 'cheer' : gone ? 'sleepy' : 'happy'} size={92} /><p>{say}</p></div>
@@ -45,7 +46,7 @@ export default function Learn({ store, today, st, start }: { store: Store; today
                   <li key={l.id} style={{ '--x': `${SWING[k++ % SWING.length]}px` } as CSSProperties}>
                     {here && <span className="bubble">Start</span>}
                     <button className={`node ${got ? 'done' : ''} ${here ? 'here' : ''} ${l.checkpoint ? 'check' : ''}`} disabled={!can}
-                      aria-label={`${u.name}, ${l.title}${got ? `, ${got} of 3 stars` : can ? '' : ', locked'}`} onClick={() => start({ title: l.title === 'Checkpoint' ? 'this checkpoint' : 'this lesson', questions: E.lessonQuestions(l), lesson: l.id })}>
+                      aria-label={`${u.name}, ${l.title}${got ? `, ${got} of 3 stars` : can ? '' : ', locked'}`} onClick={() => start({ title: l.title === 'Checkpoint' ? 'this checkpoint' : 'this lesson', questions: E.lessonQuestions(l, Math.random, s), lesson: l.id })}>
                       <Icon n={!can ? 'lock' : l.checkpoint ? 'flag' : got ? 'check' : 'star'} s={34} />
                     </button>
                     <span className="nlabel">{l.title}</span>

@@ -88,3 +88,8 @@ nav a { flex: 1; display: grid; justify-items: center; gap: 1px; padding: 7px 0 
   .page { padding-bottom: 0; min-width: 0 } .stats { justify-content: flex-end; gap: 28px; padding: 14px 28px }
 }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important } }
+
+.typed { width: 100%; padding: 14px 16px; border-radius: 16px; border: 2px solid var(--line); background: #fff; font: inherit; font-size: 1.1rem; color: inherit; resize: vertical } .typed:focus-visible { border-color: var(--eosin); outline: none } .ask form .fine { margin: 8px 2px }
+.opt em { margin-left: auto; font-style: normal; font-weight: 600; font-size: .86rem } .opt.missed { background: #fff }
+.options.two { grid-template-columns: 1fr 1fr } .two .opt { padding: 8px 10px; gap: 9px; font-size: .95rem; overflow-wrap: anywhere } .two .opt em { font-size: .78rem }
+.marks { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 6px } .marks li { display: flex; gap: 8px; align-items: flex-start; color: #8b1730 } .marks li.hit { color: #0c5236 } .marks svg { flex: none; margin-top: 3px } .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }

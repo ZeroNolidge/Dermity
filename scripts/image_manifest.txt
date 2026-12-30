@@ -151,3 +151,45 @@ lm I7144722
 lm I2769882
 congen I7133516
 congen I8199024
+# second round: T = figure index in the r3 workspace, N = SCIN round 2; a trailing "derm" marks a dermoscopy view
+rosacea N62
+rosacea N63
+molluscum N78
+syphilis T191
+syphilis T186 .05,0,1,.53
+pg T207
+dle T212
+dle T214
+dress T237
+xanthoma T246 .04,.04,.96,.96
+xanthoma T256
+pct T272
+pct T268
+sporo T297 0,0,.475,1
+nf1 T304
+hfmd T326
+hfmd T331
+purpfulm T355
+purpfulm T351
+sebderm N5 .2,0,1,.62
+perioral N93
+perioral N96
+kp N37
+lsc N46
+hsv N18
+hsv N19
+hsv N14
+folliculitis N23
+folliculitis N26
+scabiesc T40 .685,0,.985,.46
+scabiesc T40 .02,.51,.325,.97 derm
+tcapitis T134
+tcapitis T138
+vitiligo T18
+vitiligo T5
+vitiligo T6 .05,.55,.95,1
+melasma T127
+mf T76
+mf T75
+leprosy T107
+leprosy T96

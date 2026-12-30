@@ -33,6 +33,7 @@ export default function Me({ store, today, st }: { store: Store; today: string; 
         <label htmlFor="nm">Name<input id="nm" defaultValue={s.name} key={s.name} maxLength={30} onBlur={e => { const v = e.target.value.trim(); if (v && v !== s.name) set({ name: v }) }} /></label>
         <label htmlFor="tr">Track<select id="tr" value={s.track} onChange={e => set({ track: e.target.value as E.State['track'] })}><option value="core">Primary care</option><option value="boards">Dermatology, everything open</option></select></label>
         <label htmlFor="gl">Daily goal<select id="gl" value={s.goal} onChange={e => set({ goal: Number(e.target.value) })}>{GOALS.map(([g]) => <option key={g} value={g}>{plural(g, 'picture')}</option>)}</select></label>
+        <label htmlFor="ty">Typed answers<select id="ty" value={s.typing} onChange={e => set({ typing: e.target.value as E.Typing })}><option value="auto">As I improve</option><option value="always">Always</option><option value="off">Never</option></select></label>
         <label htmlFor="sd">Sound<input id="sd" type="checkbox" checked={s.sound} onChange={e => set({ sound: e.target.checked })} /></label>
         {!('claude' in window) && <div className="remind"><label htmlFor="tm">Daily reminder<input id="tm" type="time" value={time} onChange={e => setTime(e.target.value)} /></label><button className="btn line small" disabled={!time} onClick={() => reminder(time)}>Add to calendar</button></div>}
       </section>

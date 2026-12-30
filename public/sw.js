@@ -1,5 +1,5 @@
 // Pages: network first, so updates arrive. Pictures and hashed assets: cache first, so practice works offline.
-const CACHE = 'dermity-2'
+const CACHE = 'dermity-3'
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())))
 self.addEventListener('fetch', e => {

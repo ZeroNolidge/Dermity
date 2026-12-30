@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { CONDITIONS, MORPH, UNITS } from '../../src/content'
+import { ALIAS, DESC, features, gradeName, gradeText, sentence, TERMS, ticks } from '../../src/describe'
 import * as E from '../../src/engine'
 
 const day = (p = 1): E.Day => ({ p, x: 10 * p, c: p, n: p })
@@ -67,9 +68,9 @@ describe('lessons', () => {
       const qs = E.lessonQuestions(l, E.seeded(seed))
       expect(new Set(qs.map(q => q.key)).size).toBe(qs.length)
       qs.forEach((q, i) => {
-        expect(q.options).toContain(q.answer)
+        if (!q.answers) expect(q.options).toContain(q.answer)
         if (q.kind === 'triage' || q.kind === 'next') expect(qs.slice(0, i).some(x => x.kind === 'dx' && x.cond === q.cond)).toBe(true)
-        if (q.kind === 'morph') expect(qs.slice(0, i).some(x => x.cond === q.cond)).toBe(false)
+        if (E.describes(q.kind)) expect(qs.slice(0, i).some(x => x.cond === q.cond)).toBe(false)
       })
     }
   })
@@ -122,5 +123,56 @@ describe('merge', () => {
     expect(m).toEqual(E.merge(b, a)); expect(E.merge(m, a)).toEqual(m)
     expect(m).toMatchObject({ name: 'B', lessons: { x: 3, y: 2 } })
     expect(m.days['2026-01-01'].p).toBe(2); expect(m.cards.eczema.t).toBe(20)
+  })
+})
+
+describe('describing', () => {
+  const name = (id: string, x: string) => gradeName(id, x, CONDITIONS)
+  it('every clinical photo has a description made of known terms', () => {
+    for (const i of E.IMAGES) if (!i.dermoscopy) expect(DESC[i.id] || MORPH[i.id], i.id).toBeTruthy()
+    for (const k of Object.keys(DESC)) {
+      expect(E.IMAGES.some(i => i.id === k && !i.dermoscopy), k).toBe(true)
+      for (const t of DESC[k].split(/[ /]/)) expect(TERMS[t], `${k} ${t}`).toBeTruthy()
+      expect(features(k)[0].cat, k).toBe('lesion')
+      expect(features(k).every(f => f.ids.every(t => f.cat === 'lesion' ? true : TERMS[t].cat !== 'lesion')), k).toBe(true)
+    }
+    for (const c of CONDITIONS) expect(ALIAS[c.id], c.id).toBeTruthy()
+  })
+  it('its own model description always passes', () => { for (const k of Object.keys(DESC)) expect(gradeText(k, sentence(k)).marks.filter(m => !m.hit), `${k}: ${sentence(k)}`).toEqual([]) })
+  it('questions have distinct options, and no wrong term that is also right', () => {
+    for (const k of Object.keys(DESC)) for (const kind of E.describeKinds(k)) for (let n = 0; n < 5; n++) {
+      const q = E.makeQuestion(E.IMAGES.find(i => i.id === k)!.cond, kind, k, E.seeded(n))
+      expect(new Set(q.options).size, k).toBe(kind === 'parts' ? 6 : 4)
+      expect(E.isRight(q, q.answers ?? [q.answer])).toBe(true); expect(E.isRight(q, q.answers ? q.options : [q.options.find(o => o !== q.answer)!])).toBe(false)
+    }
+    for (const k of Object.keys(DESC)) { const ok = new Set(features(k).flatMap(f => f.ids).map(t => TERMS[t].label)); expect(ticks(k).wrong.filter(t => ok.has(t.label)), k).toEqual([]) }
+  })
+  it('grades typed descriptions', () => {
+    expect(gradeText('psoriasis-2', 'well demarcated pink plaque with silvery scale on the elbow').ok).toBe(true)
+    expect(gradeText('psoriasis-2', 'red thing on arm').ok).toBe(false)
+    expect(gradeText('psoriasis-2', 'pink plaque without scale').marks.find(m => m.name === 'Surface')!.hit).toBe(false)
+    expect(gradeText('urticaria-1', 'Pink wheals on the trunk, no scale').marks.every(m => m.hit)).toBe(true)
+    expect(gradeText('vasculitis-1', 'non-blanching purple papules on the legs').ok).toBe(true)
+    expect(gradeText('vitiligo-3', 'depigmented patches on the ankle').ok).toBe(true)
+    expect(gradeText('bp-1', '').ok).toBe(false)
+  })
+  it('grades typed diagnoses, with short names and typos', () => {
+    for (const c of CONDITIONS) expect(name(c.id, c.name), c.id).toBe(true)
+    for (const [id, x] of [['zoster', 'Shingles'], ['psoriasis', 'psoraisis'], ['bp', 'bullous pemphigoid.'], ['scc', 'SCC'], ['eczema', 'atopic dermatits'], ['enodosum', 'erythema nodosm'], ['mf', 'CTCL'], ['sjs', 'SJS/TEN']]) expect(name(id, x), x).toBe(true)
+    for (const [id, x] of [['prosea', 'pityriasis rubra pilaris'], ['prp', 'pityriasis rosea'], ['enodosum', 'erythema multiforme'], ['tinea', 'tinea versicolor'], ['tinea', 'tinea capitis'], ['bcc', 'scc'], ['zoster', 'herpes simplex'], ['pv', 'pemphigoid'], ['psoriasis', ''], ['acne', 'ak']]) expect(name(id, x), `${id} ${x}`).toBe(false)
+  })
+  it('typing starts as a diagnosis gets familiar, and can be turned off', () => {
+    const l = E.LESSONS[0], at = (b: number, typing: E.Typing) => ({ ...E.freshState(), typing, cards: Object.fromEntries(l.conds.map(c => [c, { b, due: '2026-01-01', s: 1, c: 1, t: 1 }])) })
+    const kinds = (s: E.State) => new Set(E.lessonQuestions(l, E.seeded(1), s).map(q => q.kind))
+    expect([...kinds(at(1, 'auto'))].some(E.typed)).toBe(false)
+    expect(kinds(at(2, 'auto')).has('type-dx')).toBe(true); expect(kinds(at(2, 'auto')).has('type-desc')).toBe(false)
+    expect(kinds(at(3, 'auto')).has('type-desc')).toBe(true)
+    expect([...kinds(at(5, 'off'))].some(E.typed)).toBe(false); expect(kinds(at(0, 'always')).has('type-dx')).toBe(true)
+    expect(E.easier(E.makeQuestion('eczema', 'type-dx', 'eczema-1')).kind).toBe('dx')
+    expect(E.describeSession(at(3, 'auto'))).toHaveLength(8)
+  })
+  it('describing earns XP without moving the review date', () => {
+    const s = E.answer(E.freshState(), E.makeQuestion('eczema', 'morph', 'eczema-1'), true, { today: '2026-01-01', now: 1, newPicture: true }).state
+    expect(s.cards.eczema).toBeUndefined(); expect(s.days['2026-01-01']).toMatchObject({ p: 1, x: 10 })
   })
 })

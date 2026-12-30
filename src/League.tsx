@@ -9,7 +9,7 @@ const MSG: Record<string, string> = {
   'auth/invalid-credential': 'That email and password do not match.', 'auth/wrong-password': 'That email and password do not match.', 'auth/user-not-found': 'That email and password do not match.', 'auth/email-already-in-use': 'That email already has an account. Sign in instead.',
   'auth/weak-password': 'Use at least 6 characters for the password.', 'auth/invalid-email': 'That email address does not look right.',
   'auth/too-many-requests': 'Too many tries. Wait a few minutes, then try again.', 'auth/network-request-failed': 'No connection. Check your network and try again.',
-  'auth/popup-blocked': 'Your browser blocked the Google window. Allow pop-ups for this site and try again.', 'auth/popup-closed-by-user': '', 'auth/cancelled-popup-request': '',
+  'auth/popup-blocked': 'Your browser blocked the Google window. Allow pop-ups for this site and try again.', 'auth/popup-closed-by-user': 'The Google window closed before sign-in finished. Try again.', 'auth/cancelled-popup-request': '',
 }
 const explain = (e: unknown) => { const c = (e as { code?: string }).code; return c ? MSG[c] ?? `That did not work. Try again in a moment. (${c})` : (e as Error).message }
 

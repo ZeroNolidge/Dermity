@@ -14,7 +14,7 @@ const route = () => location.hash.slice(1) || 'learn'
 export const GOALS = [[1, 'Just the daily picture'], [5, 'About 3 minutes'], [10, 'About 6 minutes']] as const
 
 function Onboard({ store }: { store: Store }) {
-  const [step, setStep] = useState(0), [name, setName] = useState(store.state.name), [track, setTrack] = useState<'core' | 'boards'>('core')
+  const first = store.user && store.state.name ? 1 : 0, [step, setStep] = useState(first), [name, setName] = useState(store.state.name), [track, setTrack] = useState<'core' | 'boards'>('core')
   const finish = (goal: number) => { location.hash = 'learn'; store.update(s => ({ ...s, name: name.trim() || 'Resident', track, goal, profileAt: Date.now() })) }
   return (
     <main className="onboard">
@@ -25,15 +25,16 @@ function Onboard({ store }: { store: Store }) {
         <label htmlFor="name">What should I call you?</label>
         <input id="name" value={name} onChange={e => setName(e.target.value)} maxLength={30} autoComplete="nickname" placeholder="First name or nickname" />
         <button className="btn">Get started</button>
-        {store.cloud && <a className="link" href="#signin">I already have an account</a>}
+        {store.cloud && !store.user && <a className="link" href="#signin">I already have an account</a>}
       </form>}
       {step === 1 && <div>
         <h1>Where are you starting?</h1>
+        {store.user && <p>You’re signed in{name && ` as ${name}`}. Two quick questions and you’re set.</p>}
         <div className="picks">
           <button onClick={() => { setTrack('core'); setStep(2) }}><b>Primary care</b><span>Common rashes, infections, skin cancer and emergencies. Board-level topics unlock as you go.</span></button>
           <button onClick={() => { setTrack('boards'); setStep(2) }}><b>Dermatology</b><span>Everything open from day one, including dermoscopy and rare disease.</span></button>
         </div>
-        <button className="link" onClick={() => setStep(0)}>Back</button>
+        <button className="link" onClick={() => setStep(0)}>{store.user ? 'Change name' : 'Back'}</button>
       </div>}
       {step === 2 && <div>
         <h1>Pick a daily goal</h1>
@@ -59,7 +60,7 @@ export default function App() {
   if (tab === 'review') return <Review />
   if (!store.ready) return <main className="onboard"><Mel mood="sleepy" size={150} /><p className="lead">Waking Mel up</p></main>
   if (!state.name || !state.profileAt) return tab === 'signin' && store.cloud && !store.user
-    ? <main className="onboard"><League store={store} signInOnly /><a className="link" href="#learn">Back</a></main> : <Onboard store={store} />
+    ? <main className="onboard"><League store={store} signInOnly /><a className="link" href="#learn">Back</a></main> : <Onboard key={store.user?.uid} store={store} />
   if (run) return <Session run={run} store={store} onExit={() => { setRun(null); setToday(E.dayKey()) }} />
   const now = TABS.some(t => t[0] === tab) ? tab : 'learn'
   return (

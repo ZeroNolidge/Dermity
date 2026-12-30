@@ -11,7 +11,7 @@ const MSG: Record<string, string> = {
   'auth/too-many-requests': 'Too many tries. Wait a few minutes, then try again.', 'auth/network-request-failed': 'No connection. Check your network and try again.',
   'auth/popup-blocked': 'Your browser blocked the Google window. Allow pop-ups for this site and try again.', 'auth/popup-closed-by-user': '', 'auth/cancelled-popup-request': '',
 }
-const explain = (e: unknown) => { const c = (e as { code?: string }).code; return c ? MSG[c] ?? 'That did not work. Try again in a moment.' : (e as Error).message }
+const explain = (e: unknown) => { const c = (e as { code?: string }).code; return c ? MSG[c] ?? `That did not work. Try again in a moment. (${c})` : (e as Error).message }
 
 export function SignIn({ store }: { store: Store }) {
   const [mode, setMode] = useState<'in' | 'up'>('in'), [note, setNote] = useState(''), [busy, setBusy] = useState(false), [email, setEmail] = useState(''), [pw, setPw] = useState('')

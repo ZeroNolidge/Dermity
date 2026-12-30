@@ -57,7 +57,8 @@ export function useStore(): Store {
           const mine = load(keyFor(u.uid)), s = guest ? merge(mine, guest) : mine
           put(s.name ? s : { ...s, name: (u.displayName ?? '').slice(0, 30) })
           try { localStorage.removeItem(KEY) } catch { /* storage blocked */ }
-          await push()
+          // Someone set up on this device can start at once. Otherwise wait, in case their account already has a profile.
+          if (now.current.profileAt) void push(); else { setReady(false); await push() }
         }
         setReady(true)
       })
